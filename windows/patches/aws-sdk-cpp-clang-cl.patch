@@ -1,0 +1,66 @@
+--- a/cmake/compiler_settings.cmake
++++ b/cmake/compiler_settings.cmake
+@@ -88,7 +88,9 @@
+         endforeach()
+ 
+         # enable parallel builds
+-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP")
++        if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
++            set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP")
++        endif()
+         # some of the clients are exceeding the 16-bit code section limit when building x64 debug, so use /bigobj when we build
+         set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /bigobj")
+         # do not assume charset
+@@ -153,7 +155,7 @@
+         endif()
+ 
+         # warnings as errors, max warning level (4)
+-        if(NOT CMAKE_CXX_FLAGS MATCHES "/WX")
++        if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND NOT CMAKE_CXX_FLAGS MATCHES "/WX")
+             set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /WX")
+         endif()
+ 
+--- a/aws-cpp-sdk-core/include/aws/core/http/windows/WinSyncHttpClient.h
++++ b/aws-cpp-sdk-core/include/aws/core/http/windows/WinSyncHttpClient.h
+@@ -7,7 +7,7 @@
+ 
+ #include <aws/core/Core_EXPORTS.h>
+ 
+-#include <aws/core/utils/memory/stl/AwsStringStream.h>
++#include <aws/core/utils/memory/stl/AWSStringStream.h>
+ #include <aws/core/auth/AWSAuthSigner.h>
+ #include <aws/core/http/HttpClient.h>
+ #include <aws/core/http/standard/StandardHttpResponse.h>
+--- a/aws-cpp-sdk-core/source/http/windows/WinSyncHttpClient.cpp
++++ b/aws-cpp-sdk-core/source/http/windows/WinSyncHttpClient.cpp
+@@ -4,7 +4,7 @@
+  */
+ 
+ #include <aws/core/http/windows/WinSyncHttpClient.h>
+-#include <aws/core/Http/HttpRequest.h>
++#include <aws/core/http/HttpRequest.h>
+ #include <aws/core/http/standard/StandardHttpResponse.h>
+ #include <aws/core/utils/StringUtils.h>
+ #include <aws/core/utils/HashingUtils.h>
+--- a/aws-cpp-sdk-core/source/http/windows/WinHttpSyncHttpClient.cpp
++++ b/aws-cpp-sdk-core/source/http/windows/WinHttpSyncHttpClient.cpp
+@@ -5,7 +5,7 @@
+ 
+ #include <aws/core/http/windows/WinHttpSyncHttpClient.h>
+ 
+-#include <aws/core/Http/HttpRequest.h>
++#include <aws/core/http/HttpRequest.h>
+ #include <aws/core/http/standard/StandardHttpResponse.h>
+ #include <aws/core/utils/StringUtils.h>
+ #include <aws/core/utils/logging/LogMacros.h>
+--- a/aws-cpp-sdk-core/source/http/windows/WinINetSyncHttpClient.cpp
++++ b/aws-cpp-sdk-core/source/http/windows/WinINetSyncHttpClient.cpp
+@@ -5,7 +5,7 @@
+ 
+ #include <aws/core/http/windows/WinINetSyncHttpClient.h>
+ 
+-#include <aws/core/Http/HttpRequest.h>
++#include <aws/core/http/HttpRequest.h>
+ #include <aws/core/http/standard/StandardHttpResponse.h>
+ #include <aws/core/utils/StringUtils.h>
+ #include <aws/core/utils/logging/LogMacros.h>

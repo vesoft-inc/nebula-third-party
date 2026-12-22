@@ -1,0 +1,57 @@
+--- a/build/fbcode_builder/CMake/FindSodium.cmake
++++ b/build/fbcode_builder/CMake/FindSodium.cmake
+@@ -106,8 +106,9 @@
+             #error ARCH_VALUE x86_32
+             #elif defined _M_X64
+             #error ARCH_VALUE x86_64
++            #else
++            #error ARCH_VALUE unknown
+             #endif
+-            #error ARCH_VALUE unknown
+         ]=])
+         try_compile(_UNUSED_VAR "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/arch.cpp"
+             OUTPUT_VARIABLE _COMPILATION_LOG
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -74,7 +74,13 @@
+ else()
+  find_package(Fizz REQUIRED)
+ endif()
+-find_package(Zstd REQUIRED)
++if(WIN32)
++  find_package(zstd CONFIG REQUIRED)
++  set(PROXYGEN_ZSTD_TARGET zstd::libzstd_static)
++else()
++  find_package(Zstd REQUIRED)
++  set(PROXYGEN_ZSTD_TARGET zstd)
++endif()
+ find_package(ZLIB REQUIRED)
+ find_package(OpenSSL REQUIRED)
+ find_package(Threads)
+--- a/proxygen/lib/CMakeLists.txt
++++ b/proxygen/lib/CMakeLists.txt
+@@ -236,10 +236,10 @@
+     Folly::folly
+     fizz::fizz
+     wangle::wangle
+-    zstd
++    ${PROXYGEN_ZSTD_TARGET}
+     Boost::boost
+     Boost::iostreams
+-    -lz
++    ZLIB::ZLIB
+     ${HTTP3_DEPEND_LIBS}
+ )
+ 
+--- a/cmake/proxygen-config.cmake.in
++++ b/cmake/proxygen-config.cmake.in
+@@ -30,6 +30,9 @@
+ # discussed on D24686032.
+ #
+ # find_dependency(Zstd)
++if(WIN32)
++  find_dependency(zstd CONFIG)
++endif()
+ find_dependency(ZLIB)
+ find_dependency(OpenSSL)
+ find_dependency(Threads)

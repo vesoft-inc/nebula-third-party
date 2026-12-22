@@ -1,0 +1,4 @@
+#!/bin/sh
+tool=${NEBULA_LLVM_BIN:?}/clang
+[ "${0##*/}" != clangxx-win-gnu ] || tool=${NEBULA_LLVM_BIN:?}/clang++
+exec "$tool" --target=x86_64-pc-windows-msvc -fuse-ld=lld  -isystem "${NEBULA_WINDOWS_SYSROOT:?}/crt/include"  -isystem "${NEBULA_WINDOWS_SYSROOT:?}/sdk/include/ucrt"  -isystem "${NEBULA_WINDOWS_SYSROOT:?}/sdk/include/shared"  -isystem "${NEBULA_WINDOWS_SYSROOT:?}/sdk/include/um"  -L"${NEBULA_WINDOWS_SYSROOT:?}/crt/lib/x86_64"  -L"${NEBULA_WINDOWS_SYSROOT:?}/sdk/lib/ucrt/x86_64"  -L"${NEBULA_WINDOWS_SYSROOT:?}/sdk/lib/um/x86_64" "$@"

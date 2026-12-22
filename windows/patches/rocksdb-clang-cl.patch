@@ -1,0 +1,32 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -87,7 +87,8 @@
+ 
+ include(CMakeDependentOption)
+ 
+-if(MSVC)
++option(ROCKSDB_USE_CMAKE_THIRDPARTY "Find compression libraries with CMake" OFF)
++if(MSVC AND NOT ROCKSDB_USE_CMAKE_THIRDPARTY)
+   option(WITH_GFLAGS "build with GFlags" OFF)
+   option(WITH_XPRESS "build with windows built in compression" OFF)
+   option(ROCKSDB_SKIP_THIRDPARTY "skip thirdparty.inc" OFF)
+@@ -159,7 +160,7 @@
+     else()
+       include_directories(${BZIP2_INCLUDE_DIR})
+     endif()
+-    list(APPEND THIRDPARTY_LIBS ${BZIP2_LIBRARIES})
++    list(APPEND THIRDPARTY_LIBS BZip2::BZip2)
+   endif()
+ 
+   if(WITH_LZ4)
+--- a/cmake/modules/Findzstd.cmake
++++ b/cmake/modules/Findzstd.cmake
+@@ -10,7 +10,7 @@
+   HINTS ${zstd_ROOT_DIR}/include)
+ 
+ find_library(zstd_LIBRARIES
+-  NAMES zstd
++  NAMES zstd zstd_static
+   HINTS ${zstd_ROOT_DIR}/lib)
+ 
+ include(FindPackageHandleStandardArgs)

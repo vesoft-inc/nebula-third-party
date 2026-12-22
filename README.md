@@ -1,3 +1,7 @@
+# Windows x64
+
+See the [Windows SDK, build instructions and smoke tests](windows/README.md).
+
 # Provides
  * berkeleydb
  * bison

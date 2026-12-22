@@ -1,0 +1,143 @@
+--- a/folly/experimental/DynamicParser.h
++++ b/folly/experimental/DynamicParser.h
+@@ -210,9 +210,16 @@
+  * any parser methods after catching a LogicError.
+  */
+ struct FOLLY_EXPORT DynamicParserLogicError : public std::logic_error {
+-  template <typename... Args>
+-  explicit DynamicParserLogicError(Args&&... args)
+-      : std::logic_error(folly::to<std::string>(std::forward<Args>(args)...)) {}
++  DynamicParserLogicError(const DynamicParserLogicError&) = default;
++  DynamicParserLogicError(DynamicParserLogicError&&) = default;
++
++  template <
++      typename First,
++      typename... Rest,
++      std::enable_if_t<!std::is_same_v<std::decay_t<First>, DynamicParserLogicError>, int> = 0>
++  explicit DynamicParserLogicError(First&& first, Rest&&... rest)
++      : std::logic_error(folly::to<std::string>(
++            std::forward<First>(first), std::forward<Rest>(rest)...)) {}
+ };
+ 
+ class DynamicParser {
+--- a/folly/experimental/Instructions.h
++++ b/folly/experimental/Instructions.h
+@@ -94,7 +94,7 @@
+ 
+   static FOLLY_ALWAYS_INLINE uint64_t popcount(uint64_t value) {
+ // POPCNT is supported starting with Intel Nehalem, AMD K10.
+-#if defined(__GNUC__)
++#if defined(__GNUC__) || defined(__clang__)
+     // GCC and Clang won't inline the intrinsics.
+     uint64_t result;
+     asm("popcntq %1, %0" : "=r"(result) : "r"(value));
+@@ -115,7 +115,7 @@
+   static FOLLY_ALWAYS_INLINE uint64_t blsr(uint64_t value) {
+ // BMI1 is supported starting with Intel Haswell, AMD Piledriver.
+ // BLSR combines two instructions into one and reduces register pressure.
+-#if defined(__GNUC__)
++#if defined(__GNUC__) || defined(__clang__)
+     // GCC and Clang won't inline the intrinsics.
+     uint64_t result;
+     asm("blsrq %1, %0" : "=r"(result) : "r"(value));
+@@ -127,7 +127,7 @@
+ 
+   static FOLLY_ALWAYS_INLINE uint64_t
+   bextr(uint64_t value, uint32_t start, uint32_t length) {
+-#if defined(__GNUC__)
++#if defined(__GNUC__) || defined(__clang__)
+     // GCC and Clang won't inline the intrinsics.
+     // Encode parameters in `pattern` where `pattern[0:7]` is `start` and
+     // `pattern[8:15]` is `length`.
+@@ -143,7 +143,7 @@
+   }
+ 
+   static FOLLY_ALWAYS_INLINE uint64_t bzhi(uint64_t value, uint32_t index) {
+-#if defined(__GNUC__)
++#if defined(__GNUC__) || defined(__clang__)
+     // GCC and Clang won't inline the intrinsics.
+     const uint64_t index64 = index;
+     uint64_t result;
+--- a/folly/experimental/Select64.h
++++ b/folly/experimental/Select64.h
+@@ -90,7 +90,7 @@
+ template <>
+ FOLLY_ALWAYS_INLINE uint64_t
+ select64<compression::instructions::Haswell>(uint64_t x, uint64_t k) {
+-#if defined(__GNUC__)
++#if defined(__GNUC__) || defined(__clang__)
+   // GCC and Clang won't inline the intrinsics.
+   uint64_t result = uint64_t(1) << k;
+ 
+--- a/folly/lang/Exception.cpp
++++ b/folly/lang/Exception.cpp
+@@ -166,8 +166,10 @@
+ 
+ extern "C" _CRTIMP2 void* __cdecl __AdjustPointer(void*, PMD const&);
+ 
++#if !defined(__clang__)
+ template <class _E>
+ void* __GetExceptionInfo(_E); // builtin
++#endif
+ 
+ #endif // defined(_WIN32)
+ 
+@@ -361,6 +363,32 @@
+   return reinterpret_cast<std::shared_ptr<EHExceptionRecord> const&>(ptr).get();
+ }
+ 
++#if defined(__clang__)
++static FOLLY_NOINLINE void win32_throw_sample_int() {
++  throw 0;
++}
++
++static int win32_capture_throw_info(
++    EXCEPTION_POINTERS* exception, void*& info) noexcept {
++  auto* record = exception->ExceptionRecord;
++  if (record->ExceptionCode != EH_EXCEPTION_NUMBER ||
++      record->NumberParameters < 3) {
++    return EXCEPTION_CONTINUE_SEARCH;
++  }
++  info = reinterpret_cast<void*>(record->ExceptionInformation[2]);
++  return EXCEPTION_EXECUTE_HANDLER;
++}
++
++static void* win32_sample_throw_info() noexcept {
++  void* info = nullptr;
++  __try {
++    win32_throw_sample_int();
++  } __except (win32_capture_throw_info(GetExceptionInformation(), info)) {
++  }
++  return info;
++}
++#endif
++
+ static bool win32_eptr_throw_info_ptr_is_encoded() {
+   // detect and cache whether this version of the microsoft c++ standard library
+   // encodes the throw-info pointer in the std::exception_ptr internals
+@@ -376,7 +404,11 @@
+   }
+   // detection is done by observing actual runtime behavior, using int as the
+   // exception object type to save cost
++#if defined(__clang__)
++  auto info = win32_sample_throw_info();
++#else
+   auto info = __GetExceptionInfo(0);
++#endif
+   auto ptr = std::make_exception_ptr(0);
+   auto rec = win32_get_record(ptr);
+   int value = 0;
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -135,6 +135,11 @@
+ 
+ include(folly-deps) # Find the required packages
+ include(FollyConfigChecks)
++option(FOLLY_WINDOWS_STATIC_LZMA "Link static liblzma on Windows" OFF)
++if(WIN32 AND FOLLY_WINDOWS_STATIC_LZMA)
++  set_property(SOURCE folly/compression/Compression.cpp APPEND
++               PROPERTY COMPILE_DEFINITIONS LZMA_API_STATIC)
++endif()
+ configure_file(
+   ${CMAKE_CURRENT_SOURCE_DIR}/CMake/folly-config.h.cmake
+   ${CMAKE_CURRENT_BINARY_DIR}/folly/folly-config.h

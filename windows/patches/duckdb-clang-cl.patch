@@ -1,0 +1,11 @@
+--- a/src/include/duckdb/storage/compression/chimp/algorithm/chimp_utils.hpp
++++ b/src/include/duckdb/storage/compression/chimp/algorithm/chimp_utils.hpp
+@@ -10,7 +10,7 @@
+ 
+ #include "duckdb.h"
+ 
+-#ifdef _MSC_VER
++#if defined(_MSC_VER) && !defined(__clang__)
+ #define __restrict__
+ #define __BYTE_ORDER__          __ORDER_LITTLE_ENDIAN__
+ #define __ORDER_LITTLE_ENDIAN__ 2

@@ -1,0 +1,22 @@
+--- a/source/intel/visualc/visualc_crc32c_sse42.c
++++ b/source/intel/visualc/visualc_crc32c_sse42.c
+@@ -5,6 +5,9 @@
+ 
+ #include <aws/checksums/private/crc_priv.h>
+ #include <intrin.h>
++#ifdef __clang__
++#include <nmmintrin.h>
++#endif
+ 
+ #if defined(_M_X64) || defined(_M_IX86)
+ 
+@@ -21,6 +24,9 @@
+  *  This is separate from the straight asm version, because visual c does not allow
+  *  inline assembly for x64.
+  */
++#ifdef __clang__
++__attribute__((target("sse4.2")))
++#endif
+ uint32_t aws_checksums_crc32c_hw(const uint8_t *data, int length, uint32_t previousCrc32) {
+     uint32_t crc = ~previousCrc32;
+     int length_to_process = length;

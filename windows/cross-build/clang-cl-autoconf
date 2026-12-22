@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${NEBULA_LLVM_BIN:?}/clang-cl" --target=x86_64-pc-windows-msvc -Qunused-arguments -fuse-ld=lld  /imsvc"${NEBULA_WINDOWS_SYSROOT:?}/crt/include" /imsvc"${NEBULA_WINDOWS_SYSROOT:?}/sdk/include/ucrt"  /imsvc"${NEBULA_WINDOWS_SYSROOT:?}/sdk/include/shared" /imsvc"${NEBULA_WINDOWS_SYSROOT:?}/sdk/include/um"  /clang:-L"${NEBULA_WINDOWS_SYSROOT:?}/crt/lib/x86_64"  /clang:-L"${NEBULA_WINDOWS_SYSROOT:?}/sdk/lib/ucrt/x86_64"  /clang:-L"${NEBULA_WINDOWS_SYSROOT:?}/sdk/lib/um/x86_64" "$@"

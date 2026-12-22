@@ -1,0 +1,15 @@
+--- a/google/cloud/internal/getenv.cc
++++ b/google/cloud/internal/getenv.cc
+@@ -32,9 +32,9 @@
+   // With MSVC, std::getenv() is not thread-safe. It returns a pointer that can
+   // be invalidated by _putenv_s(). We must use the thread-safe alternative,
+   // which unfortunately allocates the buffer using malloc():
+-  char* buffer;
+-  std::size_t size;
+-  _dupenv_s(&buffer, &size, variable);
++  char* buffer = nullptr;
++  std::size_t size = 0;
++  if (_dupenv_s(&buffer, &size, variable) != 0) return absl::nullopt;
+   std::unique_ptr<char, decltype(&free)> release(buffer, &free);
+ #else
+   char* buffer = std::getenv(variable);

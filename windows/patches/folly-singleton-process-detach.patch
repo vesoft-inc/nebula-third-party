@@ -1,0 +1,36 @@
+--- a/folly/Singleton.cpp
++++ b/folly/Singleton.cpp
+@@ -20,6 +20,10 @@
+ #include <dlfcn.h>
+ #include <signal.h>
+ #include <time.h>
++#else
++#include <folly/portability/Windows.h>
++
++extern "C" BOOLEAN NTAPI RtlDllShutdownInProgress();
+ #endif
+ 
+ #include <atomic>
+@@ -439,6 +443,12 @@
+ }
+ 
+ void SingletonVault::destroyInstancesFinal() {
++#ifdef _WIN32
++  // A DLL can run this atexit callback after ExitProcess has stopped its workers.
++  if (RtlDllShutdownInProgress()) {
++    return;
++  }
++#endif
+   startShutdownTimer();
+   destroyInstances();
+ }
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -437,6 +437,7 @@
+ target_link_libraries(folly PUBLIC folly_deps)
+ 
+ if (WIN32)
++  target_link_libraries(folly PUBLIC ntdll)
+   # Keep the active FiberManager's thread-local slot shared by all DLLs.
+   add_library(folly_fiber_manager SHARED ${FOLLY_DIR}/fibers/WindowsFiberManager.cpp)
+   target_link_libraries(folly_fiber_manager PRIVATE folly_deps)

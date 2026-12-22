@@ -100,9 +100,17 @@ patch for Fizz also applies to the copy in Wangle and Proxygen.
   Apply `folly-singleton-process-detach.patch` so DLL teardown during process
   exit does not wait for Folly workers that Windows has already stopped.
 - Build LLVM OpenMP with the Windows MASM source. Faiss uses the CPU
-  implementation and links OpenBLAS and LLVM OpenMP. Arrow also links
-  the LLVM compiler-rt implementations of `divti3`, `udivmodti4`,
-  `floattidf`, and `clzti2` for its 128-bit arithmetic.
+  implementation and links OpenBLAS and LLVM OpenMP. Arrow and Nebula Decimal
+  use `nebulawindowsrt.lib` for 128-bit arithmetic. Build it from the
+  pinned LLVM compiler-rt sources before building Arrow.
+
+  ```sh
+  cmake -S windows/compiler-rt -B "$sdk_work/next-build/arrow-builtins" -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$PWD/windows/clang-cl.cmake" -DCMAKE_BUILD_TYPE=Release \
+    -DBUILTINS="$sdk_work/next-src/llvm/compiler-rt/lib/builtins"
+  cmake --build "$sdk_work/next-build/arrow-builtins"
+  ```
+
 - Build Arrow with Compute, Dataset, JSON, Parquet, ORC, HDFS, S3 and GCS.
   Use the matching Linux `protoc` for build-time generation. Arrow's
   bundled AWS SDK requires `TARGET_ARCH=WINDOWS` and `FORCE_SHARED_CRT=ON`.

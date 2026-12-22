@@ -10,6 +10,9 @@ find_package(Parquet CONFIG REQUIRED)
 find_package(faiss CONFIG REQUIRED)
 find_package(proxygen CONFIG REQUIRED)
 
+add_executable(int128-smoke int128.cpp)
+target_link_libraries(int128-smoke PRIVATE "${NEBULA_WINDOWS_SDK}/lib/nebulawindowsrt.lib")
+
 add_executable(arrow-smoke arrow.cpp)
 target_link_libraries(arrow-smoke PRIVATE ArrowDataset::arrow_dataset_shared Parquet::parquet_shared)
 

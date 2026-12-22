@@ -1,0 +1,108 @@
+--- a/src/tz.cpp
++++ b/src/tz.cpp
+@@ -134,6 +134,7 @@
+                         //   (see https://github.com/philsquared/Catch/issues/690)
+ #  endif
+ 
++#  include <filesystem>
+ #  include <shlobj.h> // CoTaskFree, ShGetKnownFolderPath etc.
+ #  if HAS_REMOTE_API
+ #    include <direct.h> // _mkdir
+@@ -224,12 +225,25 @@
+ 
+ #      ifndef INSTALL
+ 
+-// Usually something like "c:\Users\username\Downloads".
++// Read tzdata packaged next to the Windows executable.
+ static
+ std::string
+ get_download_folder()
+ {
+-    return get_known_folder(FOLDERID_Downloads);
++    std::wstring executable(MAX_PATH, L'\0');
++    for (;;)
++    {
++        const auto length = ::GetModuleFileNameW(nullptr, &executable[0],
++                                                  static_cast<DWORD>(executable.size()));
++        if (length == 0)
++            throw std::runtime_error("Could not locate the executable for the time zone database");
++        if (length < executable.size())
++        {
++            executable.resize(length);
++            return std::filesystem::path(executable).parent_path().u8string();
++        }
++        executable.resize(executable.size() * 2);
++    }
+ }
+ 
+ #      endif  // !INSTALL
+@@ -559,7 +573,7 @@
+     std::vector<detail::timezone_mapping> mappings;
+     std::string line;
+ 
+-    std::ifstream is(input_path);
++    std::ifstream is(std::filesystem::u8path(input_path));
+     if (!is.is_open())
+     {
+         // We don't emit file exceptions because that's an implementation detail.
+@@ -2836,7 +2850,7 @@
+ file_exists(const std::string& filename)
+ {
+ #ifdef _WIN32
+-    return ::_access(filename.c_str(), 0) == 0;
++    return ::_waccess(std::filesystem::u8path(filename).c_str(), 0) == 0;
+ #else
+     return ::access(filename.c_str(), F_OK) == 0;
+ #endif
+@@ -3412,8 +3426,17 @@
+ std::string
+ get_version(const std::string& path)
+ {
++#ifdef _WIN32
++    const auto directory = std::filesystem::u8path(path);
++#else
++    const auto& directory = path;
++#endif
+     std::string version;
+-    std::ifstream infile(path + "version");
++#ifdef _WIN32
++    std::ifstream infile(directory / "version");
++#else
++    std::ifstream infile(directory + "version");
++#endif
+     if (infile.is_open())
+     {
+         infile >> version;
+@@ -3422,7 +3445,11 @@
+     }
+     else
+     {
+-        infile.open(path + "NEWS");
++#ifdef _WIN32
++        infile.open(directory / "NEWS");
++#else
++        infile.open(directory + "NEWS");
++#endif
+         while (infile)
+         {
+             infile >> version;
+@@ -3504,11 +3531,15 @@
+ 
+     for (const auto& filename : files)
+     {
++#ifdef _WIN32
++        std::ifstream infile(std::filesystem::u8path(path + filename));
++#else
+         std::ifstream infile(path + filename);
+-        while (infile)
+-        {
+-            std::getline(infile, line);
+-            if (!line.empty() && line[0] != '#')
++#endif
++        while (std::getline(infile, line))
++        {
++            const auto first = line.find_first_not_of(" \t");
++            if (first != std::string::npos && line[first] != '#')
+             {
+                 std::istringstream in(line);
+                 std::string word;

@@ -1,0 +1,46 @@
+--- a/cmake/abseil-cpp.cmake
++++ b/cmake/abseil-cpp.cmake
+@@ -37,7 +37,7 @@
+ endif()
+ set(_protobuf_FIND_ABSL "if(NOT TARGET absl::strings)\n  find_package(absl CONFIG)\nendif()")
+ 
+-if (BUILD_SHARED_LIBS AND MSVC)
++if (BUILD_SHARED_LIBS AND MSVC AND TARGET absl::abseil_dll)
+   # On MSVC Abseil is bundled into a single DLL.
+   # This condition is necessary as of abseil 20230125.3 when abseil is consumed via add_subdirectory,
+   # the abseil_dll target  is named abseil_dll, while if abseil is consumed via find_package, the target
+--- a/src/google/protobuf/map_field.h
++++ b/src/google/protobuf/map_field.h
+@@ -678,7 +678,12 @@
+ template <typename Derived, typename Key, typename T,
+           WireFormatLite::FieldType kKeyFieldType_,
+           WireFormatLite::FieldType kValueFieldType_>
++// MS ABI DLL imports cannot always initialize the vtable in a constant expression.
++#if defined(_MSC_VER) && defined(PROTOBUF_USE_DLLS) && !defined(LIBPROTOBUF_EXPORTS)
++const MapFieldBase::VTable
++#else
+ constexpr MapFieldBase::VTable
++#endif
+     MapField<Derived, Key, T, kKeyFieldType_, kValueFieldType_>::kVTable =
+         MapField::template MakeVTable<MapField>();
+ 
+@@ -698,7 +703,7 @@
+   typedef MapField<T, Key, Value, kKeyFieldType, kValueFieldType> MapFieldType;
+ };
+ 
+-class PROTOBUF_EXPORT DynamicMapField final
++class DynamicMapField final
+     : public TypeDefinedMapFieldBase<MapKey, MapValueRef> {
+  public:
+   explicit DynamicMapField(const Message* default_entry);
+--- a/src/google/protobuf/port_def.inc
++++ b/src/google/protobuf/port_def.inc
+@@ -666,7 +666,7 @@
+ #endif
+ 
+ // Lexan sets both MSV_VER and clang, so handle it with the clang path.
+-#if defined(_MSC_VER) && !defined(__clang__)
++#if defined(_MSC_VER) && (!defined(__clang__) || defined(PROTOBUF_USE_DLLS))
+ // MSVC 17 currently seems to raise an error about constant-initialized pointers.
+ # if PROTOBUF_MSC_VER_MIN(1930)
+ #  define PROTOBUF_CONSTINIT

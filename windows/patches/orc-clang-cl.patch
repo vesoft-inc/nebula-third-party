@@ -1,0 +1,22 @@
+--- a/c++/src/wrap/orc-proto-wrapper.cc
++++ b/c++/src/wrap/orc-proto-wrapper.cc
+@@ -42,7 +42,7 @@
+ DIAGNOSTIC_IGNORE("-Wzero-as-null-pointer-constant")
+ #endif
+ 
+-#if defined(_MSC_VER)
++#if defined(_MSC_VER) && !defined(__clang__)
+ DIAGNOSTIC_IGNORE(4146)  // unary minus operator applied to unsigned type, result still unsigned
+ DIAGNOSTIC_IGNORE(4800)  // forcing value to bool 'true' or 'false'
+ #endif
+--- a/c++/src/wrap/orc-proto-wrapper.hh
++++ b/c++/src/wrap/orc-proto-wrapper.hh
+@@ -40,7 +40,7 @@
+ DIAGNOSTIC_IGNORE("-Wzero-as-null-pointer-constant")
+ #endif
+ 
+-#if defined(_MSC_VER)
++#if defined(_MSC_VER) && !defined(__clang__)
+ DIAGNOSTIC_IGNORE(4146)  // unary minus operator applied to unsigned type, result still unsigned
+ DIAGNOSTIC_IGNORE(4800)  // forcing value to bool 'true' or 'false'
+ #endif

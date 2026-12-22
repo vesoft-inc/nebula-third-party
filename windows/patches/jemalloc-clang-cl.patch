@@ -1,0 +1,12 @@
+--- a/include/jemalloc/jemalloc_macros.h.in
++++ b/include/jemalloc/jemalloc_macros.h.in
+@@ -2,7 +2,9 @@
+ #include <stdbool.h>
+ #include <stdint.h>
+ #include <limits.h>
++#ifndef _WIN32
+ #include <strings.h>
++#endif
+ 
+ #define JEMALLOC_VERSION "@jemalloc_version@"
+ #define JEMALLOC_VERSION_MAJOR @jemalloc_version_major@

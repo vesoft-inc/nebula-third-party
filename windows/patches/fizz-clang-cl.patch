@@ -1,0 +1,13 @@
+--- a/build/fbcode_builder/CMake/FindSodium.cmake
++++ b/build/fbcode_builder/CMake/FindSodium.cmake
+@@ -106,8 +106,9 @@
+             #error ARCH_VALUE x86_32
+             #elif defined _M_X64
+             #error ARCH_VALUE x86_64
++            #else
++            #error ARCH_VALUE unknown
+             #endif
+-            #error ARCH_VALUE unknown
+         ]=])
+         try_compile(_UNUSED_VAR "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/arch.cpp"
+             OUTPUT_VARIABLE _COMPILATION_LOG

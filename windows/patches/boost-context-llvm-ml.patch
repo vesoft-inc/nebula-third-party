@@ -1,0 +1,18 @@
+--- a/libs/context/src/asm/make_x86_64_ms_pe_masm.asm
++++ b/libs/context/src/asm/make_x86_64_ms_pe_masm.asm
+@@ -133,13 +133,13 @@
+     mov [rax+0110h], rcx
+ 
+     ; compute abs address of label trampoline
+-    lea  rcx, trampoline
++    lea  rcx, [rip + trampoline]
+     ; save address of trampoline as return-address for context-function
+     ; will be entered after calling jump_fcontext() first time
+     mov  [rax+0118h], rcx
+ 
+     ; compute abs address of label finish
+-    lea  rcx, finish
++    lea  rcx, [rip + finish]
+     ; save address of finish as return-address for context-function in RBP
+     ; will be entered after context-function returns 
+     mov  [rax+0108h], rcx

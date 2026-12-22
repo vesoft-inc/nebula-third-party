@@ -1,0 +1,21 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -4606,7 +4606,7 @@
+ endif()
+ 
+ 
+-add_library(grpc++_unsecure
++add_library(grpc++_unsecure ${_gRPC_STATIC_WIN32}
+   src/cpp/client/channel_cc.cc
+   src/cpp/client/client_callback.cc
+   src/cpp/client/client_context.cc
+@@ -4658,9 +4658,6 @@
+     COMPILE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+   )
+   set_target_properties(grpc++_unsecure PROPERTIES DEFINE_SYMBOL "GRPCXX_DLL_EXPORTS")
+-  if(BUILD_SHARED_LIBS)
+-    target_compile_definitions(grpc++_unsecure INTERFACE GRPCXX_DLL_IMPORTS)
+-  endif()
+   if(gRPC_INSTALL)
+     install(FILES ${CMAKE_CURRENT_BINARY_DIR}/grpc++_unsecure.pdb
+       DESTINATION ${gRPC_INSTALL_LIBDIR} OPTIONAL

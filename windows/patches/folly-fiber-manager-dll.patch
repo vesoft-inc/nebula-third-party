@@ -1,0 +1,76 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -363,6 +363,10 @@
+   )
+ endif()
+ 
++if (WIN32)
++  list(REMOVE_ITEM files ${FOLLY_DIR}/fibers/WindowsFiberManager.cpp)
++endif()
++
+ list(APPEND folly_base_files
+   ${files} ${hfiles}
+ )
+@@ -430,6 +434,17 @@
+ target_compile_features(folly INTERFACE cxx_generic_lambdas)
+ 
+ target_link_libraries(folly PUBLIC folly_deps)
++
++if (WIN32)
++  # Keep the active FiberManager's thread-local slot shared by all DLLs.
++  add_library(folly_fiber_manager SHARED ${FOLLY_DIR}/fibers/WindowsFiberManager.cpp)
++  target_link_libraries(folly_fiber_manager PRIVATE folly_deps)
++  target_link_options(folly_fiber_manager PRIVATE
++    "/EXPORT:?getCurrentFiberManager@FiberManager@fibers@folly@@CAAEAPEAV123@XZ")
++  apply_folly_compile_options_to_target(folly_fiber_manager)
++  target_link_libraries(folly PUBLIC folly_fiber_manager)
++  list(APPEND FOLLY_INSTALL_TARGETS folly_fiber_manager)
++endif()
+ 
+ # Test utilities exported for use by downstream projects
+ add_library(folly_test_util
+--- a/folly/fibers/FiberManager.cpp
++++ b/folly/fibers/FiberManager.cpp
+@@ -56,11 +56,13 @@
+   return std::hash<Options>()(options);
+ }
+ 
++#ifndef _WIN32
+ /* static */ FiberManager*& FiberManager::getCurrentFiberManager() {
+   struct Tag {};
+   folly::annotate_ignore_thread_sanitizer_guard g(__FILE__, __LINE__);
+   return SingletonThreadLocal<FiberManager*, Tag>::get();
+ }
++#endif
+ 
+ FiberManager::FiberManager(
+     std::unique_ptr<LoopController> loopController, Options options)
+--- /dev/null
++++ b/folly/fibers/WindowsFiberManager.cpp
+@@ -0,0 +1,26 @@
++/*
++ * Copyright (c) Meta Platforms, Inc. and affiliates.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include <folly/fibers/FiberManagerInternal.h>
++
++namespace folly::fibers {
++
++FiberManager*& FiberManager::getCurrentFiberManager() {
++  static thread_local FiberManager* current = nullptr;
++  return current;
++}
++
++} // namespace folly::fibers

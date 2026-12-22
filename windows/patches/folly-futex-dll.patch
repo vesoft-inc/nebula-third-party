@@ -1,0 +1,28 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -365,6 +365,7 @@
+ 
+ if (WIN32)
+   list(REMOVE_ITEM files ${FOLLY_DIR}/fibers/WindowsFiberManager.cpp)
++  list(REMOVE_ITEM files ${FOLLY_DIR}/detail/Futex.cpp)
+ endif()
+ 
+ list(APPEND folly_base_files
+@@ -444,6 +445,17 @@
+   apply_folly_compile_options_to_target(folly_fiber_manager)
+   target_link_libraries(folly PUBLIC folly_fiber_manager)
+   list(APPEND FOLLY_INSTALL_TARGETS folly_fiber_manager)
++
++  # Every DLL must wait and wake through the same emulated futex queue.
++  add_library(folly_futex SHARED
++    ${FOLLY_DIR}/detail/Futex.cpp
++    ${FOLLY_DIR}/synchronization/ParkingLot.cpp
++  )
++  set_target_properties(folly_futex PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
++  target_link_libraries(folly_futex PRIVATE folly_deps)
++  apply_folly_compile_options_to_target(folly_futex)
++  target_link_libraries(folly PUBLIC folly_futex)
++  list(APPEND FOLLY_INSTALL_TARGETS folly_futex)
+ endif()
+ 
+ # Test utilities exported for use by downstream projects
